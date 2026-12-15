@@ -1,0 +1,14 @@
+SEBERAPA KENAL KAMU DENGAN ANAKMU? - Panduan Pemasangan
+
+1. Buat akun gratis di supabase.com, lalu buat proyek baru.
+2. SQL Editor > New query > tempel isi supabase-setup.sql > Run.
+3. Project Settings > API: salin "Project URL" dan "anon public key".
+4. Buka index.html dengan Notepad. Di bagian atas skrip, ganti
+   https://XXXX.supabase.co dan ISI_ANON_PUBLIC_KEY dengan dua nilai tadi.
+   (Opsional) ganti ADMIN_PASS di baris bawahnya.
+5. Buka app.netlify.com/drop, lalu seret FOLDER ini ke sana.
+   Anda akan mendapat tautan publik.
+6. Buka tautan > MASUK ADMIN/GURU (admin / rapor2026) > tab QR
+   untuk mengunduh QR Code formulir murid dan game orang tua.
+
+Catatan: setelah kegiatan, unduh Excel lalu pakai tombol hapus data di tab Ringkasan.

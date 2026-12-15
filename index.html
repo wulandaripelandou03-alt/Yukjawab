@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Seberapa Kenal Kamu dengan Anakmu?</title>
+<meta name="claude:search" content="Aplikasi permainan edukatif untuk pembagian rapor kelas 6 SD. Murid mengisi formulir dan menulis surat kecil, orang tua menebak jawaban anak lalu membuka surat. Ada dashboard guru, QR Code, dan ekspor Excel. Tampilan pink pastel. Mirip kuis keluarga atau parenting game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fff5f9;--card:#fff;--tx:#3d2b3f;--mu:#8a6f8c;--pk:#f7a8c8;--pkd:#e0699b;--pu:#d9c8f5;--ln:#f3d3e2;--ok:#2e9e6b;--no:#c9567f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#2a1d2d;--card:#3a2a3d;--tx:#fbeef5;--mu:#c9aecb;--ln:#5a4260;--pu:#5b4a82}}
+:root[data-theme=dark]{--bg:#2a1d2d;--card:#3a2a3d;--tx:#fbeef5;--mu:#c9aecb;--ln:#5a4260;--pu:#5b4a82}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,var(--bg),var(--pu));color:var(--tx);font:16px/1.55 "Nunito","Segoe UI",system-ui,sans-serif;min-height:100vh}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+.card{background:var(--card);border:2px solid var(--ln);border-radius:24px;padding:22px;margin:14px 0;box-shadow:0 8px 24px #e0699b22;animation:pop .4s}
+@keyframes pop{from{opacity:0;transform:translateY(12px)}}
+h1{font-size:1.7rem;line-height:1.2;margin:.2em 0;color:var(--pkd)}h2{color:var(--pkd);margin:.2em 0}
+.c{text-align:center}.mu{color:var(--mu)}.big{font-size:3rem}
+.btn{display:block;width:100%;padding:15px;margin:10px 0;border:0;border-radius:18px;background:linear-gradient(90deg,var(--pk),var(--pkd));color:#fff;font:700 1.05rem inherit;font-family:inherit;cursor:pointer;box-shadow:0 4px 0 #b84a7a}
+.btn:active{transform:translateY(3px);box-shadow:none}.btn.alt{background:var(--pu);color:var(--tx);box-shadow:0 4px 0 #b9a5de}.btn.sm{display:inline-block;width:auto;padding:8px 14px;font-size:.9rem;margin:3px}
+.btn:disabled{opacity:.5}
+input,select,textarea{width:100%;padding:12px;border:2px solid var(--ln);border-radius:14px;font:inherit;background:var(--card);color:var(--tx);margin:6px 0}
+textarea{min-height:110px}label.o{display:block;padding:12px 14px;margin:7px 0;border:2px solid var(--ln);border-radius:14px;cursor:pointer}
+label.o input{width:auto;margin:0 10px 0 0}label.o:has(input:checked){background:var(--pu);border-color:var(--pkd)}
+.bar{height:12px;background:var(--ln);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pkd);transition:width .4s}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.st{background:var(--bg);border-radius:16px;padding:12px;text-align:center}.st b{font-size:1.7rem;color:var(--pkd);display:block}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{padding:8px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+.ok{color:var(--ok);font-weight:700}.no{color:var(--no);font-weight:700}
+.env{width:150px;height:100px;margin:20px auto;background:var(--pk);border-radius:8px;position:relative;font-size:2.6rem;display:flex;align-items:center;justify-content:center;transition:.6s}
+.env.open{transform:scale(1.15) rotate(-4deg);background:var(--pu)}
+.letter{background:#fffdf5;color:#4a3a2a;border-radius:10px;padding:24px;margin-top:14px;border:2px dashed var(--pk);white-space:pre-wrap;font-family:Georgia,serif;animation:pop .8s}
+.conf{font-size:2rem;animation:fl 2s infinite}@keyframes fl{50%{transform:translateY(-8px)}}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));background:var(--no);color:#fff;padding:12px;border-radius:14px;z-index:9}
+a.back{color:var(--mu);cursor:pointer;font-size:.9rem}.tabs{display:flex;flex-wrap:wrap;gap:4px}
+</style></head><body><main id="app"><div class="card c">Memuat…</div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+/* ====== ISI DUA BARIS INI DARI SUPABASE (Project Settings > API) ====== */
+const SUPABASE_URL="https://XXXX.supabase.co",SUPABASE_KEY="ISI_ANON_PUBLIC_KEY";
+const H={apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"};
+const ticks=[],poke=()=>ticks.forEach(t=>t());
+const sbdb={collection(c){return{
+ doc(id){return{
+  async set(d){const r=await fetch(SUPABASE_URL+"/rest/v1/kv",{method:"POST",headers:{...H,Prefer:"resolution=merge-duplicates"},body:JSON.stringify({col:c,id,data:d})});if(!r.ok)throw new Error("Server "+r.status);poke()},
+  async delete(){const r=await fetch(SUPABASE_URL+"/rest/v1/kv?col=eq."+c+"&id=eq."+encodeURIComponent(id),{method:"DELETE",headers:H});if(!r.ok)throw new Error("Server "+r.status);poke()}}},
+ onSnapshot(cb,err){let last=null,warned=false;const tick=async()=>{try{const r=await fetch(SUPABASE_URL+"/rest/v1/kv?col=eq."+c+"&select=id,data",{headers:H});if(!r.ok)throw new Error("Server "+r.status);const j=await r.json(),k=JSON.stringify(j);if(k!==last){last=k;cb({docs:j.map(x=>({id:x.id,data:()=>x.data}))})}}catch(x){if(!warned){warned=true;err&&err(x)}}};ticks.push(tick);tick();setInterval(tick,4000)}}}};
+window.claude={use:async n=>n=="db"?sbdb:n=="downloads"?{save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;document.body.appendChild(a);a.click();a.remove()}}:null};
+const ADMIN_USER="admin",ADMIN_PASS="rapor2026"; // ganti sebelum dipakai resmi
+const Q1=["Bermain game","Menonton televisi atau video","Membaca buku","Menggambar atau mewarnai","Bermain bersama teman","Membantu orang tua","Berolahraga","Lainnya"];
+const Q2s=["Jalan-jalan bersama keluarga","Makan bersama","Bermain bersama","Belajar bersama","Menonton film bersama","Mengobrol dan bercerita","Pergi ke tempat yang aku sukai","Lainnya"];
+const Q2p=Q2s.map((x,i)=>i==6?"Pergi ke tempat yang disukai anak":x);
+const L="ABCDEFGH";
+let db=null,S={students:[],answers:{},parents:{},cfg:{formOpen:false,gameOpen:false}},adm=false,tab="ringkas",q="",F={},step=0,pst={},sess={},busy=false;
+const $=s=>document.querySelector(s),app=$("#app");
+const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const route=()=>location.hash.replace("#","");
+const base=()=>location.href.split("#")[0];
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),4500)}
+const full=(c,x,Q)=>c?(L[c.charCodeAt(0)-65]?c+". "+(c=="H"?"Lainnya"+(x?": "+x:""):Q[c.charCodeAt(0)-65]):""):"";
+const ans=(a,k,Q)=>a?full(a[k],a[k+"x"],Q):"";
+const m1=(a,p)=>a&&p&&a.q1==p.q1?"COCOK":"BELUM COCOK";
+const m2=(a,p)=>a&&p&&a.q2==p.q2?"COCOK":"BELUM COCOK";
+const m3=p=>p?.m3==="cocok"?"COCOK":p?.m3==="belum"?"BELUM COCOK":"BELUM DIPERIKSA";
+const score=(a,p)=>[m1(a,p),m2(a,p),m3(p)].filter(x=>x=="COCOK").length;
+async function save(col,id,data,q){try{busy=true;await db.collection(col).doc(id).set(data);return true}catch(err){window.lastErr=err.message||err.code||String(err);if(!q)toast("Gagal menyimpan: "+(err.message||err.code||"periksa koneksi")+". Coba lagi.");return false}finally{busy=false}}
+function listen(col,fn){db.collection(col).onSnapshot(s=>{fn(s.docs);rerender()},err=>toast("Gagal memuat data ("+col+")"))}
+async function init(){
+ try{db=await claude.use("db")}catch(x){}
+ if(!db){app.innerHTML='<div class="card c"><div class="big">🔒</div><h2>Database belum tersedia</h2><p>Halaman ini perlu database online. Buka melalui akun yang diizinkan.</p></div>';return}
+ listen("students",d=>S.students=d.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(a.nama||"").localeCompare(b.nama||"")));
+ listen("answers",d=>{S.answers={};d.forEach(x=>S.answers[x.id]=x.data())});
+ listen("parents",d=>{S.parents={};d.forEach(x=>S.parents[x.id]=x.data())});
+ listen("cfg",d=>{d.forEach(x=>{if(x.id=="session")S.cfg={...S.cfg,...x.data()}})});
+ rerender();
+}
+function rerender(){const r=route(); if(r=="murid"&&F.touch)return;if(r=="ortu"&&step>0)return;
+ if(r=="admin"&&["INPUT","SELECT"].includes(document.activeElement?.tagName)&&document.activeElement.dataset.keep)return;
+ draw()}
+addEventListener("hashchange",()=>{F={};step=0;pst={};sess={};draw()});
+function draw(){const r=route();app.innerHTML=r=="admin"?(adm?dash():login()):r=="murid"?murid():r=="ortu"?ortu():home();if(r=="admin"&&adm&&tab=="qr")qrs()}
+const back='<a class="back" onclick="location.hash=\'\'">← Beranda</a>';
+function home(){return`<div class="card c"><div class="big">👨‍👩‍👧💗</div><h1>SEBERAPA KENAL KAMU DENGAN ANAKMU?</h1><p class="mu">Yuk, kenali lebih dekat dunia kecil anak kita!</p>
+<button class="btn" onclick="location.hash='admin'">🔐 MASUK ADMIN/GURU</button><button class="btn alt" onclick="location.hash='murid'">✏️ FORMULIR MURID</button><button class="btn alt" onclick="location.hash='ortu'">🎮 GAME ORANG TUA</button>
+<p class="mu"><i>Jangan hanya kenali nilai rapornya, kenali juga isi hatinya.</i></p></div>`}
+/* ADMIN */
+function login(){return`<div class="card">${back}<h2>🔐 Login Admin/Guru</h2><input id="u" placeholder="Username"><input id="p" type="password" placeholder="Password"><button class="btn" onclick="if($('#u').value==ADMIN_USER&&$('#p').value==ADMIN_PASS){adm=true;draw()}else toast('Username atau password salah')">MASUK</button></div>`}
+function dash(){
+ const T=S.students.length,fi=S.students.filter(s=>S.answers[s.id]).length,pl=S.students.filter(s=>S.parents[s.id]).length;
+ const tabs=[["ringkas","📊 Ringkasan"],["murid","👧 Murid"],["sesi","⚙️ Sesi"],["jawab","📝 Jawaban"],["qr","📱 QR"]];
+ let b="";
+ if(tab=="ringkas")b=`<div class="grid"><div class="st"><b>${T}</b>Total murid</div><div class="st"><b>${fi}</b>Sudah mengisi</div><div class="st"><b>${T-fi}</b>Belum mengisi</div><div class="st"><b>${pl}</b>Ortu sudah main</div><div class="st"><b>${T-pl}</b>Ortu belum main</div></div>
+ <button class="btn" onclick="xl()">📥 DOWNLOAD REKAP EXCEL</button><button class="btn alt" onclick="testData()">🧪 Isi data uji (3 murid contoh)</button><button class="btn alt" onclick="wipe()">🗑️ Hapus semua jawaban &amp; data (setelah kegiatan)</button>`;
+ if(tab=="murid"){const f=S.students.filter(s=>(s.nama||"").toLowerCase().includes(q.toLowerCase()));
+ b=`<input id="nm" data-keep=1 placeholder="Nama murid"><input id="kl" data-keep=1 placeholder="Kelas (mis. 6A)" value="6"><button class="btn sm" onclick="addS()">➕ Tambah</button><label class="btn sm alt">📄 Impor Excel (A=Nama, B=Kelas)<input type="file" accept=".xlsx,.xls,.csv" hidden onchange="imp(this.files[0]);this.value=''"></label>
+ <input data-keep=1 placeholder="🔍 Cari nama" value="${e(q)}" oninput="q=this.value;clearTimeout(window.qt);window.qt=setTimeout(()=>{draw();const i=document.querySelector('[data-keep][placeholder^=\\'🔍\\']');i.focus();i.setSelectionRange(99,99)},250)">
+ <div class="tw"><table>${f.map(s=>`<tr><td>${e(s.nama)}</td><td>${e(s.kelas)}</td><td>${S.answers[s.id]?"✅":"⏳"}</td><td><button class="btn sm alt" onclick="edS('${s.id}')">Edit</button><button class="btn sm alt" onclick="delS('${s.id}')">Hapus</button></td></tr>`).join("")||"<tr><td>Belum ada murid</td></tr>"}</table></div>`}
+ if(tab=="sesi")b=[["formOpen","Formulir murid"],["gameOpen","Game orang tua"]].map(([k,n])=>`<div class="st" style="margin:8px 0">${n}: <b style="display:inline">${S.cfg[k]?"🟢 DIBUKA":"🔴 DITUTUP"}</b><button class="btn sm" onclick="tg('${k}')">${S.cfg[k]?"Tutup":"Buka"}</button></div>`).join("");
+ if(tab=="jawab")b=`<div class="tw"><table><tr><th>Murid</th><th>Jawaban anak</th><th>Orang tua</th><th>Nomor 3</th></tr>${S.students.map(s=>{const a=S.answers[s.id],p=S.parents[s.id];return`<tr><td><b>${e(s.nama)}</b></td><td>${a?`1. ${e(ans(a,"q1",Q1))}<br>2. ${e(ans(a,"q2",Q2s))}<br>3. ${e(a.q3)}<br>💌 ${e(a.pesan||"(kosong)")}<br><button class="btn sm alt" onclick="edA('${s.id}')">Hapus agar diisi ulang</button>`:"—"}</td><td>${p?`${e(p.ortu)}<br>1. ${e(ans(p,"q1",Q1))} <span class="${m1(a,p)=="COCOK"?"ok":"no"}">${m1(a,p)}</span><br>2. ${e(ans(p,"q2",Q2p))} <span class="${m2(a,p)=="COCOK"?"ok":"no"}">${m2(a,p)}</span><br>3. ${e(p.q3)}`:"—"}</td><td>${p?`<b>${m3(p)}</b><br><button class="btn sm" onclick="sm3('${s.id}','cocok')">Cocok</button><button class="btn sm alt" onclick="sm3('${s.id}','belum')">Belum</button><button class="btn sm alt" onclick="sm3('${s.id}','')">Reset</button>`:""}</td></tr>`}).join("")}</table></div>`;
+ if(tab=="qr")b=["murid","ortu"].map(k=>`<div class="st" style="margin:10px 0"><b style="font-size:1.1rem">${k=="murid"?"QR Formulir Murid":"QR Game Orang Tua"}</b><div id="qr-${k}" style="display:inline-block;margin:10px;background:#fff;padding:8px"></div><br><input readonly value="${base()}#${k}" onclick="this.select()"><button class="btn sm" onclick="navigator.clipboard?.writeText('${base()}#${k}');toast('Tautan disalin (ditempel ke papan klip)')">📋 Salin</button><button class="btn sm alt" onclick="dlq('${k}')">⬇️ Unduh QR</button></div>`).join("");
+ return`<div class="card">${back}<h2>Dashboard Guru 💗</h2><div class="tabs">${tabs.map(([k,n])=>`<button class="btn sm ${tab==k?"":"alt"}" onclick="tab='${k}';draw()">${n}</button>`).join("")}</div>${b}</div>`}
+function qrs(){["murid","ortu"].forEach(k=>{const d=$("#qr-"+k);if(d&&window.QRCode)new QRCode(d,{text:base()+"#"+k,width:170,height:170})})}
+function dlq(k){const c=$("#qr-"+k+" canvas");if(!c)return;c.toBlob(async b=>{try{const d=await claude.use("downloads");await d.save({filename:"qr-"+k+".png",data:b})}catch(x){toast("Unduh gagal/dibatalkan")}})}
+async function addS(){const n=$("#nm").value.trim();if(!n)return toast("Isi nama dulu");if(eid){await save("students",eid,{nama:n,kelas:$("#kl").value||""});eid=null;return}if(S.students.some(s=>s.nama.toLowerCase()==n.toLowerCase()))return toast("Nama sudah ada");await save("students","s"+Date.now(),{nama:n,kelas:$("#kl").value||""})}
+const arm=k=>{if(arm.k==k){arm.k=null;return true}arm.k=k;toast("Tekan tombol yang sama sekali lagi untuk konfirmasi");setTimeout(()=>arm.k=null,5000);return false};
+let eid=null;function edS(id){const s=S.students.find(x=>x.id==id);$("#nm").value=s.nama;$("#kl").value=s.kelas;eid=id;$("#nm").focus();toast("Ubah nama/kelas lalu tekan Tambah untuk menyimpan")}
+async function delS(id){if(!arm("d"+id))return;try{await db.collection("students").doc(id).delete();await db.collection("answers").doc(id).delete();await db.collection("parents").doc(id).delete()}catch(x){toast("Gagal menghapus")}}
+async function imp(f){if(!f)return;let r;try{const w=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:"array"});r=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{header:1})}catch(x){return toast("File tidak bisa dibaca. Gunakan .xlsx atau .csv dengan nama di kolom A.")}
+ const seen=new Set(S.students.map(s=>s.nama.toLowerCase())),L2=[];for(const x of r){const n=String(x[0]||"").trim();if(!n||/^nama/i.test(n)||seen.has(n.toLowerCase()))continue;seen.add(n.toLowerCase());L2.push([n,String(x[1]||"6")])}
+ if(!L2.length)return toast("Tidak ada nama baru di kolom A");let ok=0,bad=0;const wt=ms=>new Promise(z=>setTimeout(z,ms));
+ const hh=x=>{let h=5381;for(const c of x.toLowerCase())h=(h*33+c.charCodeAt(0))>>>0;return h.toString(36)};
+ for(let i=0;i<L2.length;i++){let d=false;const sid="n"+hh(L2[i][0]);for(let t=0;t<4&&!d;t++){d=await save("students",sid,{nama:L2[i][0],kelas:L2[i][1]},true);if(!d)await wt(600*(t+1))}d?ok++:bad++;toast("Mengimpor "+(i+1)+"/"+L2.length+"…");await wt(150)}
+ await wt(2500);const have=new Set(S.students.map(x=>x.nama.toLowerCase())),found=L2.filter(x=>have.has(x[0].toLowerCase())).length;toast("Impor selesai: "+found+" dari "+L2.length+" nama sudah ada di daftar."+(found<L2.length?" Kendala: "+(window.lastErr||"belum tampil, muat ulang halaman")+". Impor ulang untuk melengkapi.":""))}
+async function tg(k){await save("cfg","session",{...S.cfg,[k]:!S.cfg[k]})}
+async function sm3(id,v){await save("parents",id,{...S.parents[id],m3:v})}
+async function testData(){for(let i=1;i<=3;i++)await save("students","uji"+i,{nama:"Murid Uji "+i,kelas:"6"});toast("3 murid uji ditambahkan")}
+async function wipe(){if(!arm("wipe"))return;try{for(const c of[["students",S.students.map(s=>s.id)],["answers",Object.keys(S.answers)],["parents",Object.keys(S.parents)]])for(const id of c[1])await db.collection(c[0]).doc(id).delete()}catch(x){toast("Gagal menghapus")}}
+async function xl(){const A=S.answers,P=S.parents,st=S.students,d=t=>t?new Date(t).toLocaleString("id-ID"):"";
+ const sh=(rows)=>{const w=XLSX.utils.aoa_to_sheet(rows);w["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(rows.length-1,0),c:rows[0].length-1}})};w["!cols"]=rows[0].map((_,c)=>({wch:Math.min(50,Math.max(...rows.map(r=>String(r[c]??"").length))+2)}));return w};
+ const ps=st.filter(s=>P[s.id]);
+ const wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,sh([["Nomor","Nama murid","Kelas","Status pengisian"],...st.map((s,i)=>[i+1,s.nama,s.kelas,A[s.id]?"Sudah mengisi":"Belum mengisi"])]),"Data Murid");
+ XLSX.utils.book_append_sheet(wb,sh([["Nomor","Nama murid","Jawaban nomor 1","Jawaban nomor 2","Jawaban nomor 3","Pesan pribadi untuk orang tua","Tanggal pengisian"],...st.filter(s=>A[s.id]).map((s,i)=>{const a=A[s.id];return[i+1,s.nama,ans(a,"q1",Q1),ans(a,"q2",Q2s),a.q3,a.pesan,d(a.at)]})]),"Jawaban Murid");
+ XLSX.utils.book_append_sheet(wb,sh([["Nomor","Nama orang tua","Nama murid","Jawaban nomor 1","Jawaban nomor 2","Jawaban nomor 3","Tanggal permainan"],...ps.map((s,i)=>{const p=P[s.id];return[i+1,p.ortu,s.nama,ans(p,"q1",Q1),ans(p,"q2",Q2p),p.q3,d(p.at)]})]),"Jawaban Orang Tua");
+ XLSX.utils.book_append_sheet(wb,sh([["Nama murid","Nama orang tua","Jawaban anak no 1","Jawaban ortu no 1","Status no 1","Jawaban anak no 2","Jawaban ortu no 2","Status no 2","Jawaban anak no 3","Jawaban ortu no 3","Status no 3","Total jawaban cocok"],...ps.map(s=>{const a=A[s.id],p=P[s.id];return[s.nama,p.ortu,ans(a,"q1",Q1),ans(p,"q1",Q1),m1(a,p),ans(a,"q2",Q2s),ans(p,"q2",Q2p),m2(a,p),a?.q3,p.q3,m3(p),score(a,p)]})]),"Hasil Perbandingan");
+ XLSX.utils.book_append_sheet(wb,sh([["Nomor","Nama murid","Nama orang tua","Jumlah cocok","Jumlah belum cocok","Persentase kecocokan","Status penyelesaian"],...st.map((s,i)=>{const a=A[s.id],p=P[s.id],c=p?score(a,p):0,ck=p&&p.m3!=="";return[i+1,s.nama,p?.ortu||"",c,p?(ck?3-c:"-"):"",p?Math.round(c/3*100)+"%":"",!p?"Belum bermain":ck?"Selesai":"Menunggu pemeriksaan no 3"]})]),"Rekapitulasi");
+ try{const o=XLSX.write(wb,{bookType:"xlsx",type:"array"});const dl=await claude.use("downloads");await dl.save({filename:"rekap-rapor-kelas6.xlsx",data:new Blob([o],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})})}catch(x){toast("Unduh Excel gagal atau dibatalkan")}}
+async function edA(id){try{if(arm("a"+id)){await db.collection("answers").doc(id).delete();await db.collection("parents").doc(id).delete()}}catch(x){toast("Gagal")}}
+/* MURID */
+const opts=(n,Q)=>Q.map((t,i)=>`<label class="o"><input type="radio" name="${n}" value="${L[i]}" onchange="F.${n}=this.value;F.touch=1;$('#${n}x').style.display=this.value=='H'?'block':'none'">${L[i]}. ${t}</label>`).join("")+`<input id="${n}x" style="display:none" placeholder="Tulis jawabanmu…" oninput="F.${n}x=this.value">`;
+function murid(){
+ if(F.done)return`<div class="card c"><div class="big">💌</div><h1>TERIMA KASIH, ANAK HEBAT! 💗</h1><p>Jawaban dan pesanmu sudah tersimpan. Semoga Ayah dan Ibu semakin mengenal dirimu.</p></div>`;
+ if(!S.cfg.formOpen)return`<div class="card c">${back}<div class="big">🔒</div><h2>Formulir belum dibuka</h2><p class="mu">Tunggu arahan dari Bapak/Ibu Guru ya.</p></div>`;
+ const av=S.students.filter(s=>!S.answers[s.id]);
+ return`<div class="card c">${back}<h1>HAI, ANAK HEBAT! 💗</h1><p>Yuk, jawab tiga pertanyaan sederhana tentang dirimu. Jawablah dengan jujur sesuai dengan apa yang kamu sukai, inginkan, dan impikan.</p><p>Ada juga satu pesan kecil yang bisa kamu sampaikan kepada Ayah dan Ibu.</p><b>Tidak ada jawaban benar atau salah!</b></div>
+ <div class="card"><b>Pilih namamu</b><select onchange="F.id=this.value;F.touch=1"><option value="">— pilih nama —</option>${av.map(s=>`<option value="${s.id}">${e(s.nama)}</option>`).join("")}</select></div>
+ <div class="card"><b>1. Apa kegiatan yang paling kamu sukai ketika memiliki waktu luang di rumah?</b>${opts("q1",Q1)}</div>
+ <div class="card"><b>2. Jika diberi kesempatan menghabiskan waktu bersama Ayah dan Ibu, kegiatan apa yang paling ingin kamu lakukan?</b>${opts("q2",Q2s)}</div>
+ <div class="card"><b>3. Apa cita-cita atau impian terbesarmu saat ini?</b><p class="mu">Tuliskan cita-cita atau impianmu. Kamu boleh menuliskan satu atau lebih impian.</p><textarea oninput="F.q3=this.value;F.touch=1"></textarea></div>
+ <div class="card"><div class="c big">💌💗</div><b>4. Ada pesan, harapan, atau ungkapan yang ingin kamu sampaikan kepada Ayah dan Ibu?</b><p class="mu">Tuliskan pesanmu dari hati. Ayah dan Ibu akan membacanya nanti.</p><textarea oninput="F.pesan=this.value;F.touch=1"></textarea></div>
+ <button class="btn" onclick="sendM()">KIRIM JAWABAN</button>`}
+async function sendM(){if(busy)return;if(!F.id||!F.q1||!F.q2||!(F.q3||"").trim())return toast("Pilih nama dan lengkapi pertanyaan 1–3 dulu ya 💗");
+ if((F.q1=="H"&&!F.q1x)||(F.q2=="H"&&!F.q2x))return toast("Tulis jawaban 'Lainnya' dulu ya");
+ if(S.answers[F.id])return toast("Nama ini sudah mengisi");
+ const ok=await save("answers",F.id,{q1:F.q1,q1x:F.q1x||"",q2:F.q2,q2x:F.q2x||"",q3:F.q3.trim(),pesan:(F.pesan||"").trim(),at:Date.now()});if(ok){F={done:1};draw()}}
+/* ORTU */
+function ortu(){
+ if(!S.cfg.gameOpen)return`<div class="card c">${back}<div class="big">🔒</div><h2>Game belum dibuka</h2><p class="mu">Silakan menunggu arahan dari guru.</p></div>`;
+ const av=S.students.filter(s=>S.answers[s.id]&&!S.parents[s.id]);
+ if(step==0)return`<div class="card c">${back}<div class="big">👨‍👩‍👧💗</div><h1>SELAMAT DATANG, AYAH DAN IBU! 💗</h1><p>Seberapa jauh Ayah dan Ibu mengenal anak?</p><p>Yuk, ikuti permainan singkat ini. Jawablah sesuai dengan apa yang Ayah dan Ibu ketahui tentang anak.</p><input id="on" placeholder="Nama orang tua/wali" data-keep=1><select id="os"><option value="">— pilih nama anak —</option>${av.map(s=>`<option value="${s.id}">${e(s.nama)}</option>`).join("")}</select><button class="btn" onclick="goO()">MULAI BERMAIN</button></div>`;
+ if(step>=1&&step<=3){const bar=`<div class="bar"><i style="width:${step/3*100}%"></i></div><p class="c mu">${step}/3</p>`;
+ const qs=[["Apa kegiatan yang paling disukai anak Anda ketika memiliki waktu luang di rumah?",Q1],["Jika diberi kesempatan menghabiskan waktu bersama Ayah dan Ibu, kegiatan apa yang paling ingin dilakukan anak Anda?",Q2p]];
+ const n="q"+step;let body=step<3?`<b>${qs[step-1][0]}</b>`+qs[step-1][1].map((t,i)=>`<label class="o"><input type="radio" name="g" value="${L[i]}" ${pst[n]==L[i]?"checked":""} onchange="pst[n]=this.value;$('#gx').style.display=this.value=='H'?'block':'none'">${L[i]}. ${t}</label>`).join("")+`<input id="gx" style="display:${pst[n]=="H"?"block":"none"}" placeholder="Tulis jawaban…" value="${e(pst[n+"x"]||"")}" oninput="pst['${n}x']=this.value">`.replace("pst[n]","pst['"+n+"']"):`<b>Apa cita-cita atau impian terbesar anak Anda saat ini?</b><textarea oninput="pst.q3=this.value">${e(pst.q3||"")}</textarea>`;
+ body=body.replace(/pst\[n\]/g,`pst['${n}']`);
+ return`<div class="card">${bar}${body}<button class="btn" onclick="nxt()">${step<3?"LANJUT":"SELESAI"}</button></div>`}
+ const a=S.answers[sess.id],p=S.parents[sess.id]||pst;
+ if(step==4){const c=S.parents[sess.id];const ck=c&&c.m3!=="";const sc=c?score(a,c):0;
+ const row=(n,t,x,y,s)=>`<tr><td>${n}</td><td>${e(x)}</td><td>${e(y)}</td><td class="${s=="COCOK"?"ok":"no"}">${s}</td></tr>`;
+ const head=!c?"<p>Menyimpan…</p>":!ck?`<h2>⏳ Hasil Sementara</h2><p>Nomor 1 dan 2 sudah dicek. Jawaban nomor 3 sedang diperiksa guru, jadi hasil akhir belum ditentukan.</p>`:sc==3?`<div class="c"><div class="conf">🎉✨⭐🎊</div><h1>🎉 WOW! LUAR BIASA!</h1><h2>SELAMAT, AYAH DAN IBU HEBAT!</h2></div><p>Ternyata Ayah dan Ibu mengenal anak dengan sangat baik!</p><p>Terima kasih telah menjadi orang tua yang hadir, memperhatikan, dan mengenal dunia kecil anak.</p><p>Terus pertahankan kedekatan ini. Semoga Ayah dan Ibu selalu menjadi tempat ternyaman bagi anak untuk bercerita, bermimpi, dan bertumbuh.</p><p><b>Peluk hangat untuk Ayah dan Ibu! ❤️</b></p>`:`<h1>💗 TIDAK APA-APA, AYAH DAN IBU!</h1><p>Mungkin ada beberapa hal tentang anak yang belum Ayah dan Ibu ketahui.</p><p>Tidak apa-apa. Mengenal anak adalah perjalanan yang terus berlangsung.</p><p>Bisa jadi, ada cerita yang belum sempat disampaikan, keinginan yang belum terungkap, atau mimpi yang belum pernah diceritakan.</p><p>Mulai hari ini, yuk, lebih banyak mendengarkan, bertanya, dan meluangkan waktu bersama anak.</p><p>Sebab, anak tidak membutuhkan orang tua yang selalu tahu segalanya, tetapi orang tua yang mau terus belajar memahami dirinya. ❤️</p>`;
+ return`<div class="card">${head}${c?`<div class="tw"><table><tr><th>#</th><th>Jawaban anak</th><th>Jawaban Anda</th><th>Status</th></tr>${row(1,0,ans(a,"q1",Q1),ans(c,"q1",Q1),m1(a,c))}${row(2,0,ans(a,"q2",Q2s),ans(c,"q2",Q2p),m2(a,c))}<tr><td>3</td><td>${e(a.q3)}</td><td>${e(c.q3)}</td><td class="${m3(c)=="COCOK"?"ok":"no"}">${m3(c)=="BELUM DIPERIKSA"?"Menunggu guru":m3(c)}</td></tr></table></div>`:""}<button class="btn" onclick="step=5;draw()">💌 LANJUT KE SURAT</button></div>`}
+ if(step==5)return`<div class="card c"><h1>💌 ADA SURAT KECIL UNTUK AYAH DAN IBU...</h1><div class="env ${sess.open?"open":""}">${sess.open?"💌":"✉️"}</div>${sess.open?`<h2>UNTUK AYAH DAN IBU TERCINTA</h2><p class="mu">Ini pesan kecil dari anak untuk Ayah dan Ibu...</p><div class="letter">${a.pesan?e(a.pesan):"Kadang ada banyak hal yang belum sempat anak sampaikan. Yuk, luangkan waktu untuk mendengarkan cerita dan isi hatinya."}${a.pesan?"\n\nDengan cinta,\nAnakmu ❤️\n\nTerima kasih sudah menjadi bagian dari perjalanan tumbuhku.":""}</div><button class="btn" onclick="step=6;draw()">LANJUT</button>`:`<button class="btn" onclick="sess.open=1;draw()">BUKA SURAT</button>`}</div>`;
+ return`<div class="card c"><div class="big">💗</div><h1>TERIMA KASIH, AYAH DAN IBU! 💗</h1><p>Rapor hari ini mungkin berisi angka dan nilai. Namun, ada banyak hal tentang anak yang tidak tertulis di dalam rapor.</p><p>Kenali kebiasaannya.<br>Luangkan waktu bersamanya.<br>Dengarkan cerita dan impiannya.<br>Hargai setiap proses pertumbuhannya.</p><p>Karena anak tidak hanya membutuhkan orang tua yang mengetahui nilainya, tetapi juga orang tua yang mengenal dirinya.</p><b>JANGAN HANYA KENALI NILAI RAPORNYA, KENALI JUGA ISI HATINYA.</b><button class="btn" onclick="step=0;pst={};sess={};location.hash=''">SELESAI</button></div>`}
+function goO(){const n=$("#on").value.trim(),id=$("#os").value;if(!n||!id)return toast("Isi nama Anda dan pilih nama anak");if(S.parents[id])return toast("Anak ini sudah dimainkan");sess={id,ortu:n};step=1;draw()}
+async function nxt(){const k="q"+step;if(!pst[k]||(step==3&&!pst.q3.trim()))return toast("Silakan jawab dulu");if(pst[k]=="H"&&!pst[k+"x"])return toast("Tulis jawaban 'Lainnya'");
+ if(step<3){step++;draw();return}
+ if(busy)return;if(S.parents[sess.id]){step=4;draw();return}
+ const ok=await save("parents",sess.id,{ortu:sess.ortu,q1:pst.q1,q1x:pst.q1x||"",q2:pst.q2,q2x:pst.q2x||"",q3:pst.q3.trim(),m3:"",at:Date.now()});if(ok){step=4;draw()}}
+init();draw();
+</script></body></html>
